@@ -913,7 +913,13 @@ body[data-screen="game"] .app{height:100vh; height:100dvh}
 "Fitove": "Won",
 "Humbe": "Lost",
 "Barazim": "Draw",
-"kompjuteri": "The computer"
+"kompjuteri": "The computer",
+"Fshi llogarinë": "Delete account",
+"Llogaria, shokët dhe rezultatet fshihen përgjithmonë. Shkruaj fjalëkalimin për ta konfirmuar.": "Your account, friends and results will be deleted permanently. Enter your password to confirm.",
+"Po, fshije përgjithmonë": "Yes, delete it permanently",
+"Shkruaj fjalëkalimin.": "Enter your password.",
+"Fjalëkalimi është gabim.": "The password is incorrect.",
+"Llogaria u fshi.": "Your account has been deleted."
 };
   var FN = {
     RES_FINAL: function(m, pre, a, b, c, d){ return (pre ? tr(pre) + ' ' : '') + '(' + a + '–' + b + '). Final score in rounds: ' + c + '–' + d + '.'; },
@@ -966,8 +972,8 @@ body[data-screen="game"] .app{height:100vh; height:100dvh}
     try { var s = localStorage.getItem(KEY); if (s === 'sq' || s === 'en') return s; } catch (e) {}
     var nav = (navigator.languages && navigator.languages[0]) || navigator.language || '';
     if (/^sq/i.test(nav)) return 'sq';
-    // TV: gjuha e TV-së (jo shqip -> English); web: shqip si gjithmonë
-    return /web0s|webos|netcast|smart-?tv/i.test(navigator.userAgent) ? 'en' : 'sq';
+    // TV dhe aplikacioni Android: gjuha e pajisjes (jo shqip -> English); web: shqip si gjithmonë
+    return /web0s|webos|netcast|smart-?tv|PishpirikAndroid/i.test(navigator.userAgent) ? 'en' : 'sq';
   }
   var lang = pick();
   var miss = window.__i18nMiss = {};
@@ -1064,7 +1070,7 @@ let initializeApp, getAuth, onAuthStateChanged, createUserWithEmailAndPassword, 
 let getDatabase, rref, rget, rset, rupdate, rremove, ronValue, rpush, rtxn, ronDisconnect, signInAnonymously;
 // Shumë "vonesa" janë thjesht telefona që po luajnë me nj fiks të vjetër të ruajtur (sidomos kur faqja është "shtuar në ekranin kryesor").
 // Ky numër rritet me çdo publikim; kur telefoni zbulon një version më të ri në server, i fton të rifreskojë në vend që të mbetet pas, pa e ditur askush.
-const APP_VERSION = 20261111.2;
+const APP_VERSION = 20261127.1;
 const VS = '︎';
 const SUITS = [['♠','S',0],['♥','H',1],['♦','D',1],['♣','C',0]];
 const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
@@ -1767,6 +1773,46 @@ function renderAccount(){
       <div class="form-end"><span></span><button class="btn primary" type="submit" id="pwBtn">Ruaj fjalëkalimin</button></div>
     </form>`);
   $('fPw').onsubmit = changePw;
+  // Fshirja e llogarisë (kërkesë e Google Play): konfirmim me fjalëkalim + klikim i dytë
+  box.insertAdjacentHTML('beforeend', `
+    <form id="fDel" novalidate>
+      <b style="font-size:14.5px">Fshi llogarinë</b>
+      <small style="display:block;margin:4px 0 8px;color:var(--paper-muted)">Llogaria, shokët dhe rezultatet fshihen përgjithmonë. Shkruaj fjalëkalimin për ta konfirmuar.</small>
+      <div class="field"><label for="delPw">Fjalëkalimi</label><input type="password" id="delPw" autocomplete="current-password"></div>
+      <p class="err" id="delErr"></p>
+      <div class="form-end"><span></span><button class="btn" type="submit" id="delBtn">Fshi llogarinë</button></div>
+    </form>`);
+  $('fDel').onsubmit = deleteAccount;
+}
+async function deleteAccount(ev){
+  ev.preventDefault();
+  const pw=$('delPw').value, err=$('delErr'), b=$('delBtn');
+  err.textContent=''; err.classList.remove('ok');
+  if (!pw) return err.textContent='Shkruaj fjalëkalimin.';
+  if (!b.dataset.sure){
+    b.dataset.sure='1'; b.textContent='Po, fshije përgjithmonë'; b.classList.add('primary');
+    setTimeout(()=>{ if (b.isConnected && !b.disabled){ delete b.dataset.sure; b.textContent='Fshi llogarinë'; b.classList.remove('primary'); } }, 8000);
+    return;
+  }
+  b.disabled=true;
+  const user = AUTH.currentUser;
+  try{ await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, pw)); }
+  catch(e){
+    const c=e.code||''; b.disabled=false; delete b.dataset.sure; b.textContent='Fshi llogarinë'; b.classList.remove('primary');
+    return err.textContent = (c==='auth/invalid-credential'||c==='auth/wrong-password') ? 'Fjalëkalimi është gabim.' : writeErr(e);
+  }
+  const uid=user.uid, uname=(NET.player&&NET.player.username)||'', games=NET.games.slice();
+  closeGameSub(); stopNet();          // asgjë s'e rikrijon profilin (p.sh. "online" çdo minutë) gjatë fshirjes
+  for (const g of games){ try{ await NET.db.doc('games/'+g.id).delete(); }catch(e){} }
+  try{ await rremove(rref(RDB,'gameIndex/'+uid)); }catch(e){}
+  try{ await rremove(rref(RDB,'match/pairs/'+uid)); }catch(e){}
+  if (uname){ try{ await NET.db.doc('usernames/'+uname.toLowerCase()).delete(); }catch(e){} }
+  try{
+    await NET.db.doc('players/'+uid).delete();
+    await user.delete();
+  }catch(e){ b.disabled=false; return err.textContent=writeErr(e); }
+  rememberUser(null);
+  $('setOv').hidden=true; show('entry'); authTab(false); toast('Llogaria u fshi.');
 }
 async function changePw(ev){
   ev.preventDefault();

@@ -64,9 +64,9 @@ const MODS = {
     export const onAuthStateChanged = (a, cb) => { auth.cbs.push(cb); setTimeout(() => cb(auth.currentUser), 0); return () => {}; };
     export const signInAnonymously = async () => { auth.currentUser = {uid:'anon' + Math.random().toString(36).slice(2, 10), isAnonymous:true}; fire(); return {user:auth.currentUser}; };
     export const signOut = async () => { auth.currentUser = null; fire(); };
-    export const createUserWithEmailAndPassword = async (a, email) => { auth.currentUser = {uid:'u' + Math.random().toString(36).slice(2, 10), email}; fire(); return {user:auth.currentUser}; };
+    export const createUserWithEmailAndPassword = async (a, email) => { const u = {uid:'u' + Math.random().toString(36).slice(2, 10), email}; u.delete = async () => { window.__mfDeletedUser = u.uid; if (auth.currentUser === u){ auth.currentUser = null; fire(); } }; auth.currentUser = u; fire(); return {user:auth.currentUser}; };
     export const signInWithEmailAndPassword = async () => { throw Object.assign(new Error('x'), {code:'auth/invalid-credential'}); };
-    export const EmailAuthProvider = {credential(){}}; export const reauthenticateWithCredential = async()=>{}; export const updatePassword = async()=>{};`,
+    export const EmailAuthProvider = {credential(e, p){ return {p}; }}; export const reauthenticateWithCredential = async(u, c)=>{ if (c && c.p === 'wrongpass') throw Object.assign(new Error('x'), {code:'auth/invalid-credential'}); }; export const updatePassword = async()=>{};`,
   'firebase-firestore.js': `
     let sid = 0; const L = {}; window.__mfFsFire = (id, v) => { if (L[id]) L[id](v); };
     export const initializeFirestore = () => ({}); export const getFirestore = () => ({});

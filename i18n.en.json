@@ -220,7 +220,13 @@
   "Fitove": "Won",
   "Humbe": "Lost",
   "Barazim": "Draw",
-  "kompjuteri": "The computer"
+  "kompjuteri": "The computer",
+  "Fshi llogarinë": "Delete account",
+  "Llogaria, shokët dhe rezultatet fshihen përgjithmonë. Shkruaj fjalëkalimin për ta konfirmuar.": "Your account, friends and results will be deleted permanently. Enter your password to confirm.",
+  "Po, fshije përgjithmonë": "Yes, delete it permanently",
+  "Shkruaj fjalëkalimin.": "Enter your password.",
+  "Fjalëkalimi është gabim.": "The password is incorrect.",
+  "Llogaria u fshi.": "Your account has been deleted."
  },
  "rx": [
   [

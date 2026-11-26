@@ -1,0 +1,12 @@
+# Çelësi i nënshkrimit dhe fjalëkalimi — KURRË në GitHub
+*.jks
+*.keystore
+keystore.properties
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+captures/
+.cxx/

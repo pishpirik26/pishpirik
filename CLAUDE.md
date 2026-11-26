@@ -131,6 +131,28 @@ Match = rounds (1–10), winner = most rounds; ends early when decided. Rematch 
     `window.alert=m=>window.__msgs.push(m); window.confirm=()=>true` in the page.
   - Submit page: 4 agreements (Seller Agreement, QA IPs, rejection cycles, "I agree" for minor defects) → CONFIRM.
 
+## Android app (`android/`, Google Play) — added 2026-11-27
+- Package **al.pishpirik.game**, versionCode 1 / versionName 1.0.0, minSdk 24, **targetSdk/compileSdk 36** (Play requires
+  API 36 since 2026-08-31). AGP 8.11.1 + Gradle wrapper 8.14.3, Java only, no libraries.
+- Owner wanted a WebView app (not a rewrite), **.aab only, no APK**. The game is bundled in `app/src/main/assets/www/`
+  (made by `python3 android/build_web.py` = `tv/make_base.py --web-layout` + `android.js`) and served by
+  `MainActivity.shouldInterceptRequest` from `https://appassets.androidplatform.net/` (secure origin, works offline vs CPU;
+  online uses the same Firebase → cross-play). UA gets " PishpirikAndroid/1" → i18n picks English unless the phone is
+  Albanian (like TV); DEVICE = "Telefon". Edge-to-edge with insets padding (bars, cutout, IME). Back = `window.__androidBack()`
+  (overlay → game/lobby → 'exit'); API 33+ via OnBackInvokedCallback. Render-process crash → WebView recreated.
+- The sandbox cannot reach Google's Maven/SDK and GitHub Actions is blocked through the proxy, so the .aab is built on the
+  owner's PC: open `android/` in Android Studio once (sync), then double-click `android/build-aab.bat` → `Pishpirik-1.0.0.aab`.
+- Upload key: `android/pishpirik-upload.jks` + `keystore.properties` (password inside) — **never in GitHub** (.gitignore);
+  given to the owner in Pishpirik-Android.zip. Use Play App Signing.
+- Listing texts, IARC/Data-safety answers: `android/PLAY_STORE.md`; pictures: `android/store/` (`node tools/android_store.js`).
+  Tests: `node tools/android_test.js` (language, CPU game, Back, delete account, portrait/landscape).
+- Updates: change web → `build_web.py` → raise versionCode/versionName → `build-aab.bat`.
+- Play requires in-app **account deletion**: Settings → Account → "Fshi llogarinë" (web 20261127.1, also TV): password
+  re-auth + second click; deletes the player's RTDB games, `gameIndex/{uid}`, `match/pairs/{uid}`, `usernames/{name}`,
+  `players/{uid}`, then the Auth user. `firestore.rules` now allows the owner to delete their own `usernames` doc —
+  **must be published in the Firebase console** (until then the username just stays reserved). Privacy page has
+  `#delete` (URL for Play's Data safety form).
+
 ## Testing
 `tools/` — Playwright with `mockfb.js` (fake Auth/Firestore/RTDB shared by several pages). See `tools/README.md`.
 The sandbox can't reach gstatic/Firebase, so real online play can only be checked on the live site with two

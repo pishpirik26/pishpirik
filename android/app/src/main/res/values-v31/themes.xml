@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Pishpirik" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/felt_deep</item>
+        <item name="android:colorBackground">@color/felt_deep</item>
+        <item name="android:statusBarColor">@color/felt_deep</item>
+        <item name="android:navigationBarColor">@color/felt_deep</item>
+        <!-- ekrani i hapjes (Android 12+): sfondi i tavolinës + ikona e lojës -->
+        <item name="android:windowSplashScreenBackground">@color/felt_deep</item>
+    </style>
+</resources>

@@ -21,8 +21,8 @@
     try { var s = localStorage.getItem(KEY); if (s === 'sq' || s === 'en') return s; } catch (e) {}
     var nav = (navigator.languages && navigator.languages[0]) || navigator.language || '';
     if (/^sq/i.test(nav)) return 'sq';
-    // TV: gjuha e TV-së (jo shqip -> English); web: shqip si gjithmonë
-    return /web0s|webos|netcast|smart-?tv/i.test(navigator.userAgent) ? 'en' : 'sq';
+    // TV dhe aplikacioni Android: gjuha e pajisjes (jo shqip -> English); web: shqip si gjithmonë
+    return /web0s|webos|netcast|smart-?tv|PishpirikAndroid/i.test(navigator.userAgent) ? 'en' : 'sq';
   }
   var lang = pick();
   var miss = window.__i18nMiss = {};

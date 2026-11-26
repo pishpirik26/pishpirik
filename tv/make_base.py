@@ -2,7 +2,10 @@ import re, sys
 # Merr lojën e web-it (../pishpirik/index.html) dhe e kthen në base.html për TV:
 #  - konfigurimi i Firebase futet brenda faqes (në TV skedari lokal s'mund ta importojë)
 #  - hiqen pjesët e PWA-së dhe kontrolli i versionit të ri (TV përditësohet nga LG Content Store)
-web = sys.argv[1] if len(sys.argv) > 1 else '..'
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+web = args[0] if args else '..'
+KEEP_WEB = '--web-layout' in sys.argv          # Android: mban pamjen e telefonit (web-only CSS)
+OUT = next((a[6:] for a in sys.argv if a.startswith('--out=')), 'base.html')
 s = open(web + '/index.html', encoding='utf-8').read()
 cfg = open(web + '/firebase-config.js', encoding='utf-8').read().replace('export const', 'const')
 old = 'import { firebaseConfig, USER_DOMAIN } from "./firebase-config.js";'
@@ -18,9 +21,10 @@ for x in ["document.addEventListener('visibilitychange', () => { if (!document.h
     assert x in s, 'missing: ' + x
     s = s.replace(x, '')
 # pamja e tavolinës për telefon/laptop (TV-ja e ka në tv.css)
-s = re.sub(r'/\* web-only-start.*?/\* web-only-end \*/\n', '', s, flags=re.S)
+if not KEEP_WEB:
+    s = re.sub(r'/\* web-only-start.*?/\* web-only-end \*/\n', '', s, flags=re.S)
 s = s.replace('<link rel="icon" type="image/png" href="icon-192.png">', '<link rel="icon" type="image/png" href="icon.png">')
 assert 'checkForUpdate()' not in s.split('async function checkForUpdate')[1].split('$(\'updBtn\')')[1], 'an update trigger is still active'
-open('base.html', 'w', encoding='utf-8').write(s)
+open(OUT, 'w', encoding='utf-8').write(s)
 m = re.search(r'APP_VERSION = ([\d.]+)', s)
-print('base.html from web version', m.group(1))
+print(OUT, 'from web version', m.group(1))
