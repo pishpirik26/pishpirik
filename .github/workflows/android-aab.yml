@@ -1,0 +1,54 @@
+# Ndërton aplikacionin Android (.aab për Google Play) në makinat e GitHub-it.
+# Niset vetë kur ndryshon loja ose android/, ose me dorë: Actions → "Android .aab" → Run workflow.
+# Skedari del te faqja e ndërtimit, poshtë te "Artifacts" → Pishpirik-aab.
+name: Android .aab
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', 'index.html', 'i18n.*', 'tv/make_base.py', '.github/workflows/android-aab.yml']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Loja brenda aplikacionit
+        run: python3 android/build_web.py
+
+      - name: Çelësi i nënshkrimit (nga Secrets e GitHub-it)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then echo "::error::Mungojnë Secrets ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD"; exit 1; fi
+          echo "$KS" | base64 -d > android/pishpirik-upload.jks
+          printf 'storeFile=pishpirik-upload.jks\nstorePassword=%s\nkeyAlias=pishpirik\nkeyPassword=%s\n' "$PW" "$PW" > android/keystore.properties
+
+      - name: Ndërto .aab
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon --stacktrace
+
+      - name: Kontrollo nënshkrimin
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify "$AAB" | tee /tmp/v.txt
+          grep -q "jar verified" /tmp/v.txt
+          V=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
+          mkdir -p out && cp "$AAB" "out/Pishpirik-$V.aab"
+          rm -f android/pishpirik-upload.jks android/keystore.properties
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pishpirik-aab
+          path: out/*.aab
+          retention-days: 30
